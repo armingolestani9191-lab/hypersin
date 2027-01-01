@@ -262,6 +262,11 @@ def _order_keyboard(order):
             "url": f"https://ble.ir/{BOT_USERNAME}"
         }])
 
+    keyboard.append([{
+        "text": "🎁 پاداش عضویت: ۱۰ سکه",
+        "disable": True
+    }])
+
     return {"inline_keyboard": keyboard}
 
 
