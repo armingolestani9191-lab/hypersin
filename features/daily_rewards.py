@@ -6,13 +6,14 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from database import get_connection
+from features.admin_panel import get_reward_setting
 
 
 IRAN_TZ = ZoneInfo("Asia/Tehran")
 
 REWARDS = {
-    "🎰 چرخونه روزانه": ("wheel", "چرخونه روزانه", 1, 50),
-    "🎁 هدیه روزانه": ("gift", "هدیه روزانه", 10, 25),
+    "🎰 چرخونه روزانه": ("wheel", "چرخونه روزانه"),
+    "🎁 هدیه روزانه": ("gift", "هدیه روزانه"),
 }
 
 
@@ -49,7 +50,9 @@ def handle_message(text, user_id, chat_id, send_message):
     if reward is None:
         return False
 
-    reward_type, title, minimum, maximum = reward
+    reward_type, title = reward
+    minimum = get_reward_setting(f"{reward_type}_min", 1 if reward_type == "wheel" else 10)
+    maximum = get_reward_setting(f"{reward_type}_max", 50 if reward_type == "wheel" else 25)
     reward_date = iran_today()
 
     with get_connection() as conn:
@@ -74,10 +77,10 @@ def handle_message(text, user_id, chat_id, send_message):
 
             send_message(
                 chat_id,
-                f"⏳ {title} رو امروز گرفتی!\n\n"
-                f"🪙 جایزه امروزت: {previous_amount} سکه\n"
-                "🔄 بعد از ساعت ۰۰:۰۰ به وقت ایران "
-                "دوباره می‌تونی استفاده کنی."
+                f"⛔ {title} رو امروز قبلاً دریافت کردی.\n\n"
+                f"🪙 مقدار جایزه‌ای که امروز گرفتی: {previous_amount} سکه\n"
+                "❌ هر کاربر از این جایزه فقط یک‌بار در روز می‌تونه استفاده کنه.\n"
+                "⏰ بعد از ساعت ۰۰:۰۰ به وقت ایران دوباره فعال می‌شه."
             )
             return True
 
