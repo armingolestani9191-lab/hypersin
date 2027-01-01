@@ -112,7 +112,7 @@ def handle_message(text, user_id, chat_id, send_message):
         chat_id,
         f"🎉 تبریک! {title} رو بردی!\n\n"
         f"🪙 جایزه: {amount} سکه\n"
-        f"💰 موجودی جدید کیف پول: {balance} سکه\n\n"
+        f"🪙 موجودی جدید سکه‌هات: {balance} سکه\n\n"
         "⏰ هر روز ساعت ۰۰:۰۰ به وقت ایران "
         "دوباره فعال می‌شه."
     )
