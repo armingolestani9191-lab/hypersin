@@ -49,6 +49,7 @@ REWARD_SETTINGS = {
     "price_views": ("💰 قیمت خرید هر سین", "single", 1),
     "price_member": ("💰 قیمت خرید هر ممبر معمولی", "single", 5),
     "price_guaranteed": ("💰 قیمت خرید هر ممبر تضمینی", "single", 10),
+    "referral": ("🎁 پاداش هر دعوت موفق", "single", 20),
 }
 
 BTN_BACK = "🔙 بازگشت"
@@ -113,6 +114,7 @@ def init_admin_panel_db():
             "gift_min": 10, "gift_max": 25, "partner_views": 5,
             "partner_members": 7, "partner_guaranteed": 10,
             "price_views": 1, "price_member": 5, "price_guaranteed": 10,
+            "referral": 20,
         }
         for key, value in defaults.items():
             conn.execute(
@@ -204,7 +206,7 @@ def set_reward_setting(key, value):
         "view", "member", "guaranteed_first", "guaranteed_next",
         "wheel_min", "wheel_max", "gift_min", "gift_max",
         "partner_views", "partner_members", "partner_guaranteed",
-        "price_views", "price_member", "price_guaranteed",
+        "price_views", "price_member", "price_guaranteed", "referral",
     }
     if key not in allowed or not 0 <= value <= 1_000_000_000:
         raise ValueError("Invalid reward setting")
