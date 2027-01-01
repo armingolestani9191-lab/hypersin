@@ -411,6 +411,11 @@ def _remove_channel(user_id, value):
     )
 
 
+def clear_state(user_id):
+    """پاک‌سازی مرحله موقت افزودن/حذف کانال همکار."""
+    _states.pop(user_id, None)
+
+
 def handle_message(message, api, send_message):
     user = message.get("from", {})
     chat = message.get("chat", {})
