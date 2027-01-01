@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from config import ORDER_CHANNEL
-from database import get_connection
+from database import get_connection, add_earned_coins
 from features.admin_panel import get_reward_setting
 from features.partner_publisher import (
     publish_text_order,
@@ -16,7 +16,6 @@ from features.partner_publisher import (
 PRICE_PER_MEMBER = 10
 FIRST_REWARD = 25
 REWARD_PER_MEMBER = 3
-LEAVE_PENALTY = 10
 GUARANTEE_HOURS = 48
 MAX_MEMBERS = 10000
 REFUND_AFTER_LOSSES = 10
@@ -696,10 +695,7 @@ def _claim_member(user_id, callback, api, send_message):
             duplicate = True
 
         if not duplicate:
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE user_id = ?",
-                (reward, user_id)
-            )
+            add_earned_coins(conn, user_id, reward)
 
             conn.execute(
                 """
@@ -795,7 +791,8 @@ def check_guaranteed_memberships(api, send_message):
     باید از حلقه اصلی ربات به‌صورت دوره‌ای اجرا شود.
 
     اگر خروج قبل از ۴۸ ساعت تشخیص داده شود:
-    - ۱۰ سکه از کاربر کم می‌شود.
+    - پاداش همان سفارش به‌علاوه ۲ سکه جریمه ثبت می‌شود.
+    - موجودی کیف پول منفی نمی‌شود و کسری به بدهی پنهان تبدیل می‌شود.
     - ریزش سفارش یک واحد افزایش می‌یابد.
     - بعد از بیش از ۱۰ ریزش، هزینه کل سفارش یک بار برمی‌گردد.
 
@@ -814,6 +811,7 @@ def check_guaranteed_memberships(api, send_message):
                 c.claimed_at,
                 c.membership_status,
                 c.penalty_applied,
+                c.reward_amount,
                 o.channel_username,
                 o.owner_id,
                 o.total_cost,
@@ -934,7 +932,7 @@ def check_guaranteed_memberships(api, send_message):
 
             current_claim = conn.execute(
                 """
-                SELECT membership_status, penalty_applied
+                SELECT membership_status, penalty_applied, reward_amount
                 FROM guaranteed_member_claims
                 WHERE order_id = ? AND user_id = ?
                 """,
@@ -959,17 +957,39 @@ def check_guaranteed_memberships(api, send_message):
                 (order_id, member_id)
             )
 
-            conn.execute(
-                "UPDATE users SET coins = coins - ? WHERE user_id = ?",
-                (LEAVE_PENALTY, member_id)
-            )
+            penalty_amount = max(
+                0,
+                int(current_claim["reward_amount"] or 0)
+            ) + 2
 
             balance_row = conn.execute(
-                "SELECT coins FROM users WHERE user_id = ?",
+                "SELECT coins, coin_debt FROM users WHERE user_id = ?",
                 (member_id,)
             ).fetchone()
 
-            actual_balance = balance_row["coins"] if balance_row else 0
+            current_balance = (
+                max(0, int(balance_row["coins"] or 0))
+                if balance_row else 0
+            )
+
+            wallet_deduction = min(current_balance, penalty_amount)
+            unpaid_penalty = penalty_amount - wallet_deduction
+
+            conn.execute(
+                """
+                UPDATE users
+                SET coins = ?,
+                    coin_debt = COALESCE(coin_debt, 0) + ?
+                WHERE user_id = ?
+                """,
+                (
+                    current_balance - wallet_deduction,
+                    unpaid_penalty,
+                    member_id
+                )
+            )
+
+            actual_balance = current_balance - wallet_deduction
             deducted = True
 
             conn.execute(
@@ -1028,7 +1048,7 @@ def check_guaranteed_memberships(api, send_message):
                 "⚠️ جریمه خروج از کانال\n\n"
                 f"شما پیش از پایان مهلت {GUARANTEE_HOURS} ساعته "
                 f"از کانال {channel_name} خارج شدی.\n"
-                f"🪙 {LEAVE_PENALTY} سکه از موجودی‌ات کم شد.\n"
+                f"🪙 جریمه خروج: {penalty_amount} سکه\n"
                 f"💰 موجودی فعلی: {actual_balance} سکه"
             )
 
