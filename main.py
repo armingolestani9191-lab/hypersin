@@ -274,6 +274,7 @@ def clear_all_states(user_id):
     members.clear_state(user_id)
     guaranteed_members.clear_state(user_id)
     partner_channels.clear_state(user_id)
+    admin_panel.clear_state(user_id)
 
 
 # ==========================================
@@ -299,6 +300,29 @@ def handle_message(message):
         return
 
     register_user(user)
+
+    # دستورات سراسری باید قبل از پردازش stateها بررسی شوند؛
+    # در غیر این صورت /start یا لغو ممکن است به‌عنوان ورودی مرحله تفسیر شود.
+    if text in ("/start", "شروع"):
+        clear_all_states(user_id)
+        send_message(
+            chat_id,
+            "سلام، خوش اومدی! 👋\n\n"
+            "از منوی اصلی می‌تونی خدمات ربات، کیف پول و پاداش‌های روزانه رو ببینی.\n"
+            "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
+            main_menu(user_id)
+        )
+        return
+
+    if text in ("/cancel", "لغو", "❌ لغو عملیات"):
+        clear_all_states(user_id)
+        send_message(
+            chat_id,
+            "✅ مرحله فعلی لغو شد.\n\n"
+            "هر زمان خواستی می‌تونی از منوی اصلی دوباره شروع کنی.",
+            main_menu(user_id)
+        )
+        return
 
     # ==========================================
     # آمار کانال‌های ادمین
@@ -332,29 +356,6 @@ def handle_message(message):
             chat_id,
             "🚫 شما از استفاده از ربات بن شده‌اید.\n"
             "در صورت اشتباه بودن این تصمیم، با پشتیبانی تماس بگیرید."
-        )
-        return
-
-    # دستورات سراسری باید قبل از پردازش stateها بررسی شوند؛
-    # در غیر این صورت /start یا لغو ممکن است به‌عنوان ورودی مرحله تفسیر شود.
-    if text in ("/start", "شروع"):
-        clear_all_states(user_id)
-        send_message(
-            chat_id,
-            "سلام، خوش اومدی! 👋\n\n"
-            "از منوی اصلی می‌تونی خدمات ربات، کیف پول و پاداش‌های روزانه رو ببینی.\n"
-            "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
-            main_menu(user_id)
-        )
-        return
-
-    if text in ("/cancel", "لغو", "❌ لغو عملیات"):
-        clear_all_states(user_id)
-        send_message(
-            chat_id,
-            "✅ مرحله فعلی لغو شد.\n\n"
-            "هر زمان خواستی می‌تونی از منوی اصلی دوباره شروع کنی.",
-            main_menu(user_id)
         )
         return
 
