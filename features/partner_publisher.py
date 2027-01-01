@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import traceback
 
 from database import get_connection
+from features.admin_panel import get_reward_setting
 
 
 # استخر مشترک برای ویرایش و حذف هم‌زمان پیام‌ها
@@ -30,10 +31,15 @@ ORDER_TYPE_LABELS = {
 def get_partner_reward(order_type):
     """تعیین مبلغ پاداش براساس نوع سفارش."""
     normalized_type = str(order_type or "").strip().lower()
-    return PARTNER_REWARDS.get(
-        normalized_type,
-        PARTNER_REWARD_PER_ORDER,
-    )
+    reward_keys = {
+        "views": "partner_views",
+        "members": "partner_members",
+        "guaranteed_members": "partner_guaranteed",
+    }
+    key = reward_keys.get(normalized_type)
+    if key:
+        return get_reward_setting(key, PARTNER_REWARDS.get(normalized_type, PARTNER_REWARD_PER_ORDER))
+    return PARTNER_REWARD_PER_ORDER
 
 
 def get_order_type_label(order_type):
