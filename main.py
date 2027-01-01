@@ -154,7 +154,7 @@ def main_menu(user_id=None):
 # ثبت کاربر
 # ==========================================
 
-def register_user(user):
+def register_user(user, private_chat=False):
     user_id = user.get("id")
 
     if not user_id:
@@ -162,16 +162,33 @@ def register_user(user):
 
     with get_connection() as conn:
         conn.execute("""
-            INSERT INTO users (user_id, username, first_name)
-            VALUES (?, ?, ?)
+            INSERT INTO users (
+                user_id, username, first_name, bot_started
+            )
+            VALUES (?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 username = excluded.username,
-                first_name = excluded.first_name
+                first_name = excluded.first_name,
+                bot_started = MAX(users.bot_started, excluded.bot_started)
         """, (
             user_id,
             user.get("username"),
-            user.get("first_name")
+            user.get("first_name"),
+            1 if private_chat else 0
         ))
+
+
+def user_has_started(user_id):
+    if not user_id:
+        return False
+
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT bot_started FROM users WHERE user_id = ?",
+            (user_id,)
+        ).fetchone()
+
+    return bool(row and row["bot_started"])
 
 
 # ==========================================
@@ -299,7 +316,11 @@ def handle_message(message):
     if backup.handle_message(message, send_message):
         return
 
-    register_user(user)
+    is_private_chat = (
+        chat.get("type") == "private"
+        or chat_id == user_id
+    )
+    register_user(user, private_chat=is_private_chat)
 
     # دستورات سراسری باید قبل از پردازش stateها بررسی شوند؛
     # در غیر این صورت /start یا لغو ممکن است به‌عنوان ورودی مرحله تفسیر شود.
@@ -680,6 +701,22 @@ def handle_callback(callback):
         send_message,
         answer_callback
     ):
+        return
+
+    # پاداش فقط به کاربری داده می‌شود که گفت‌وگوی خصوصی ربات را شروع کرده باشد.
+    # این بررسی باید قبل از رسیدن callback به منطق ثبت پاداش انجام شود.
+    reward_callback = (
+        data.startswith("seen:")
+        or data.startswith("member_claim:")
+        or data.startswith("guaranteed_member_claim:")
+    )
+    if reward_callback and user_id and not user_has_started(user_id):
+        if callback_id:
+            answer_callback(
+                callback_id,
+                "برای دریافت پاداش، اول وارد ربات شو و دکمه «شروع» رو بزن؛ بعد دوباره همین دکمه رو بزن.",
+                show_alert=True
+            )
         return
 
     message = callback.get("message", {})
