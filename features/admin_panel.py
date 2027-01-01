@@ -214,6 +214,30 @@ def set_reward_setting(key, value):
         )
 
 
+def set_reward_range(key, minimum, maximum):
+    """Atomically save a daily reward range after validating its bounds."""
+    if key not in {"wheel", "gift"}:
+        raise ValueError("Invalid reward range")
+    minimum = int(minimum)
+    maximum = int(maximum)
+    if not 0 <= minimum <= maximum <= 1_000_000_000:
+        raise ValueError("Invalid reward range")
+
+    with get_connection() as conn:
+        conn.executemany(
+            """
+            INSERT INTO admin_panel_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT(setting_key) DO UPDATE SET
+                setting_value = excluded.setting_value
+            """,
+            [
+                (f"reward_{key}_min", str(minimum)),
+                (f"reward_{key}_max", str(maximum)),
+            ]
+        )
+
+
 def reward_button_text(key):
     config = REWARD_SETTINGS[key]
     label, kind = config[0], config[1]
@@ -1030,8 +1054,7 @@ def handle_message(message, api, send_message, copy_message):
             send_message(chat_id, "❌ حداقل نمی‌تونه از حداکثر بیشتر باشه. دوباره وارد کن.", reward_settings_keyboard())
             return True
         if expected == 2:
-            set_reward_setting(key + "_min", values[0])
-            set_reward_setting(key + "_max", values[1])
+            set_reward_range(key, values[0], values[1])
             result_text = f"✅ {config[0]} به {values[0]} تا {values[1]} سکه تغییر کرد."
         else:
             set_reward_setting(key, values[0])
