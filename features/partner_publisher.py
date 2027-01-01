@@ -294,7 +294,7 @@ def reward_partner_channel(
 
             old_balance = int(user_before["coins"] or 0)
 
-            # بدهی احتمالی کاربر ابتدا و بدون نمایش به او تسویه می‌شود.
+            # Credit the full partner reward directly; no debt withholding.
             credit_result = add_earned_coins(
                 conn,
                 owner_id,
