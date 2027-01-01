@@ -632,10 +632,28 @@ def handle_callback(callback):
                 )
             return
 
+        try:
+            _, raw_order_id = data.split(":", 1)
+            order_id = int(raw_order_id)
+        except (ValueError, TypeError):
+            if callback_id:
+                answer_callback(
+                    callback_id,
+                    "❌ شناسه گزارش معتبر نیست.",
+                    show_alert=True
+                )
+            return
+
+        reviewed_count = views.mark_reports_reviewed(order_id)
+
         if callback_id:
             answer_callback(
                 callback_id,
-                "✅ گزارش بررسی شد."
+                (
+                    "✅ گزارش به‌عنوان بررسی‌شده ثبت شد."
+                    if reviewed_count
+                    else "ℹ️ این گزارش قبلاً بررسی شده یا وجود ندارد."
+                )
             )
 
         return
