@@ -240,7 +240,6 @@ def _order_keyboard(order):
     claim_button = {
         "text": "✅ عضو شدم",
         "callback_data": f"guaranteed_member_claim:{order['id']}",
-        "style": "primary"
     }
 
     channel_button = {
