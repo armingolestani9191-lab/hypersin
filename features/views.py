@@ -78,7 +78,16 @@ def get_state(user_id):
     if not row:
         return None, {}
 
-    return row["state"], json.loads(row["payload"])
+    try:
+        payload = json.loads(row["payload"] or "{}")
+        if not isinstance(payload, dict):
+            payload = {}
+    except (TypeError, json.JSONDecodeError):
+        # یک state خراب نباید کل پردازش پیام‌های کاربر را متوقف کند.
+        clear_state(user_id)
+        return None, {}
+
+    return row["state"], payload
 
 
 def clear_state(user_id):
