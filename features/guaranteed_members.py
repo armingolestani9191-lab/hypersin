@@ -791,8 +791,8 @@ def check_guaranteed_memberships(api, send_message):
     باید از حلقه اصلی ربات به‌صورت دوره‌ای اجرا شود.
 
     اگر خروج قبل از ۴۸ ساعت تشخیص داده شود:
-    - پاداش همان سفارش به‌علاوه ۲ سکه جریمه ثبت می‌شود.
-    - موجودی کیف پول منفی نمی‌شود و کسری به بدهی پنهان تبدیل می‌شود.
+    - مبلغ جریمه برابر پاداش همان سفارش به‌علاوه ۲ سکه است.
+    - فقط تا سقف موجودی واقعی از کیف پول کم می‌شود؛ بدهی ثبت نمی‌شود.
     - ریزش سفارش یک واحد افزایش می‌یابد.
     - بعد از بیش از ۱۰ ریزش، هزینه کل سفارش یک بار برمی‌گردد.
 
@@ -963,7 +963,7 @@ def check_guaranteed_memberships(api, send_message):
             ) + 2
 
             balance_row = conn.execute(
-                "SELECT coins, coin_debt FROM users WHERE user_id = ?",
+                "SELECT coins FROM users WHERE user_id = ?",
                 (member_id,)
             ).fetchone()
 
@@ -972,24 +972,18 @@ def check_guaranteed_memberships(api, send_message):
                 if balance_row else 0
             )
 
-            wallet_deduction = min(current_balance, penalty_amount)
-            unpaid_penalty = penalty_amount - wallet_deduction
+            # Deduct only what exists. The remaining penalty is not debt.
+            actual_balance = max(0, current_balance - penalty_amount)
 
             conn.execute(
                 """
                 UPDATE users
                 SET coins = ?,
-                    coin_debt = COALESCE(coin_debt, 0) + ?
+                    coin_debt = 0
                 WHERE user_id = ?
                 """,
-                (
-                    current_balance - wallet_deduction,
-                    unpaid_penalty,
-                    member_id
-                )
+                (actual_balance, member_id)
             )
-
-            actual_balance = current_balance - wallet_deduction
             deducted = True
 
             conn.execute(
@@ -1048,7 +1042,7 @@ def check_guaranteed_memberships(api, send_message):
                 "⚠️ جریمه خروج از کانال\n\n"
                 f"شما پیش از پایان مهلت {GUARANTEE_HOURS} ساعته "
                 f"از کانال {channel_name} خارج شدی.\n"
-                f"🪙 جریمه خروج: {penalty_amount} سکه\n"
+                f"🪙 مبلغ کسرشده از کیف پول شما: {penalty_amount} سکه\n"
                 f"💰 موجودی فعلی: {actual_balance} سکه"
             )
 
