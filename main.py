@@ -10,6 +10,7 @@ from features import (
     members,
     guaranteed_members,
     daily_rewards,
+    referrals,
     force_join,
     admin_panel,
     admin_channel_stats,
@@ -117,24 +118,11 @@ def answer_callback(callback_id, text=None, show_alert=False):
 
 def main_menu(user_id=None):
     keyboard = [
-        [
-            {"text": "کسب سکه"}
-        ],
-        [
-            {"text": "سفارش سین"},
-            {"text": "سفارش ممبر معمولی"}
-        ],
-        [
-            {"text": "سفارش ممبر تضمینی"},
-            {"text": "سکه های من"}
-        ],
-        [
-            {"text": "سکه روزانه"},
-            {"text": "چرخونه روزانه"}
-        ],
-        [
-            {"text": "دعوت دوستان"}
-        ]
+        [{"text": "🪙 کسب سکه"}],
+        [{"text": "👁️ سفارش سین"}, {"text": "👥 سفارش ممبر معمولی"}],
+        [{"text": "🛡️ سفارش ممبر تضمینی"}, {"text": "💰 سکه های من"}],
+        [{"text": "🎁 سکه روزانه"}, {"text": "🎰 چرخونه روزانه"}],
+        [{"text": "👫 دعوت دوستان"}]
     ]
 
     # ==========================================
@@ -198,6 +186,26 @@ def user_has_started(user_id):
         ).fetchone()
 
     return bool(row and row["bot_started"])
+
+
+def complete_referral_for_user(user_id, chat_id):
+    result = referrals.complete_pending_referral(
+        user_id,
+        admin_panel.get_reward_setting("referral", 20)
+    )
+    if not result:
+        return
+
+    send_message(
+        result["inviter_id"],
+        "🎉 تبریک! دوستت با لینک اختصاصی تو وارد ربات شد و عضویت اجباری رو کامل کرد.\n"
+        f"🪙 {result['reward']} سکه به حسابت اضافه شد!"
+    )
+    send_message(
+        chat_id,
+        "🎁 دعوتت با موفقیت ثبت شد!\n"
+        f"👥 تعداد دعوت‌های تأییدشده تو: {result['count']} نفر"
+    )
 
 
 # ==========================================
@@ -329,11 +337,22 @@ def handle_message(message):
         chat.get("type") == "private"
         or chat_id == user_id
     )
+    was_started = user_has_started(user_id)
     register_user(user, private_chat=is_private_chat)
+
+    start_payload = ""
+    if text.startswith("/start "):
+        start_payload = text.split(maxsplit=1)[1].strip()
+    referrals.record_start(
+        user_id,
+        start_payload,
+        was_started=was_started,
+        private_chat=is_private_chat
+    )
 
     # دستورات سراسری باید قبل از پردازش stateها بررسی شوند؛
     # در غیر این صورت /start یا لغو ممکن است به‌عنوان ورودی مرحله تفسیر شود.
-    if text in ("/start", "شروع"):
+    if text == "/start" or text.startswith("/start ") or text == "شروع":
         clear_all_states(user_id)
         send_message(
             chat_id,
@@ -342,6 +361,11 @@ def handle_message(message):
             "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
             main_menu(user_id)
         )
+        if is_private_chat and (
+            admin_panel.is_admin(user_id)
+            or force_join.check_access(user_id, chat_id, api, send_message)
+        ):
+            complete_referral_for_user(user_id, chat_id)
         return
 
     if text in (
@@ -434,11 +458,14 @@ def handle_message(message):
         ):
             return
 
+    if chat.get("type") == "private":
+        complete_referral_for_user(user_id, chat_id)
+
     # ==========================================
     # کسب سکه
     # ==========================================
 
-    if text == "کسب سکه":
+    if text in ("کسب سکه", "🪙 کسب سکه"):
         send_message(
             chat_id,
             "🔗 **برو توی کانال و روی دکمه های 《دیدم،عضو شدم》 بزن!** 💰\n\n"
@@ -451,7 +478,7 @@ def handle_message(message):
     # ممبر معمولی
     # ==========================================
 
-    if text in ("سفارش ممبر معمولی", "👥 ممبر معمولی"):
+    if text in ("سفارش ممبر معمولی", "👥 سفارش ممبر معمولی", "👥 ممبر معمولی"):
         clear_all_states(user_id)
         members.start_order(
             user_id,
@@ -464,7 +491,7 @@ def handle_message(message):
     # ممبر تضمینی
     # ==========================================
 
-    if text in ("سفارش ممبر تضمینی", "🛡️ ممبر تضمینی"):
+    if text in ("سفارش ممبر تضمینی", "🛡️ سفارش ممبر تضمینی", "🛡️ ممبر تضمینی"):
         clear_all_states(user_id)
         guaranteed_members.start_order(
             user_id,
@@ -477,12 +504,40 @@ def handle_message(message):
     # سفارش سین
     # ==========================================
 
-    if text in ("سفارش سین", "🛒 سفارش سین"):
+    if text in ("سفارش سین", "👁️ سفارش سین", "🛒 سفارش سین"):
         clear_all_states(user_id)
         views.start_order(
             user_id,
             chat_id,
             send_message
+        )
+        return
+
+    # ==========================================
+    # دعوت دوستان
+    # ==========================================
+
+    if text in ("دعوت دوستان", "👫 دعوت دوستان"):
+        link = referrals.build_link(user_id)
+        if not link:
+            send_message(chat_id, "❌ لینک اختصاصی ربات در دسترس نیست. کمی بعد دوباره تلاش کن.")
+            return
+        reward = admin_panel.get_reward_setting("referral", 20)
+        send_message(
+            chat_id,
+            "🔥 **سینوبات**\n\n"
+            "👁️ سین بزن | 👥 عضو بگیر\n\n"
+            "🎁 همه‌چی رایگان!\n\n"
+            "🔗 لینک برای شروع همه چی رایگان👇\n\n"
+            f"{link}",
+            parse_mode="Markdown"
+        )
+        count = referrals.get_referral_count(user_id)
+        send_message(
+            chat_id,
+            f"🎁با هر دعوت ({reward} سکه) سکه هدیه بگیر!\n"
+            "بنر بالا رو برا هرکس که دوست داری بفرست تا سکه رایگان بگیری🎊\n\n"
+            f"👥 تعداد دعوت‌های تو: {count} نفر"
         )
         return
 
@@ -971,6 +1026,7 @@ def main():
     members.init_members_db()
     guaranteed_members.init_guaranteed_db()
     daily_rewards.init_daily_rewards_db()
+    referrals.init_referrals_db()
     force_join.init_force_join_db()
     admin_panel.init_admin_panel_db()
 
@@ -996,6 +1052,7 @@ def main():
 
     bot_id = bot.get("id")
     bot_username = bot.get("username")
+    referrals.set_bot_info(bot_username)
 
     # ==========================================
     # اطلاعات ربات برای سفارش‌ها
