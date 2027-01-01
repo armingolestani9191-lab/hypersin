@@ -122,8 +122,7 @@ def main_menu(user_id=None):
         [{"text": "👁️ سفارش سین"}, {"text": "👥 سفارش ممبر معمولی"}],
         [{"text": "🛡️ سفارش ممبر تضمینی"}, {"text": "💰 سکه های من"}],
         [{"text": "🎁 سکه روزانه"}, {"text": "🎰 چرخونه روزانه"}],
-        [{"text": "👫 دعوت دوستان"}],
-        [{"text": "📖 راهنما"}]
+        [{"text": "👫 دعوت دوستان"}]
     ]
 
     # ==========================================
@@ -134,6 +133,8 @@ def main_menu(user_id=None):
         keyboard.append([
             {"text": "📢 افزودن کانال"}
         ])
+
+    keyboard.append([{"text": "📖 راهنما"}])
 
     if user_id and admin_panel.is_admin(user_id):
         keyboard.append([{"text": admin_panel.BTN_PANEL}])
