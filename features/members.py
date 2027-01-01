@@ -245,34 +245,28 @@ def _check_user_membership(api, channel_username, user_id):
 def _order_keyboard(order):
     channel_name = order["channel_username"].lstrip("@")
 
-    keyboard = [[
-        {
-            "text": "✅ عضو شدم",
-            "callback_data": f"member_claim:{order['id']}",
-            "style": "success"
-        },
-        {
-            "text": "🎁 پاداش عضویت: ۱۰ سکه",
-            "disabled": {}
-        }
-    ]]
+    reward_button = {
+        "text": "🎁پاداش عضویت ۱۰",
+        "disabled": {}
+    }
+
+    claim_button = {
+        "text": "✅ عضو شدم",
+        "callback_data": f"member_claim:{order['id']}"
+    }
 
     channel_button = {
         "text": "📢 عضویت",
-        "url": f"https://ble.ir/{channel_name}",
-        "style": "primary"
+        "url": f"https://ble.ir/{channel_name}"
     }
 
+    keyboard = [[claim_button]]
     if BOT_USERNAME:
-        keyboard.append([
-            channel_button,
-            {
-                "text": "🤖 رفتن به ربات",
-                "url": f"https://ble.ir/{BOT_USERNAME}"
-            }
-        ])
-    else:
-        keyboard.append([channel_button])
+        keyboard[0].append({
+            "text": "🤖 رفتن به ربات",
+            "url": f"https://ble.ir/{BOT_USERNAME}"
+        })
+    keyboard.append([channel_button, reward_button])
 
     return {"inline_keyboard": keyboard}
 
