@@ -3,6 +3,7 @@ import re
 
 from database import get_connection
 from features import admin_panel
+from features.partner_publisher import get_partner_reward
 
 
 BTN_PARTNER = "📢 افزودن کانال"
@@ -272,8 +273,10 @@ def _add_channel(user_id, value, api):
         "✅ کانال با موفقیت ثبت و فعال شد!\n\n"
         f"📢 نام کانال: {title}\n"
         f"🆔 شناسه کانال: {chat_id}\n\n"
-        "سفارش‌های جدید در این کانال منتشر می‌شوند و "
-        "برای هر سفارش با انتشار موفق، ۵ سکه پاداش می‌گیری."
+        "سفارش‌های جدید در این کانال منتشر می‌شوند و بابت هر انتشار موفق، پاداش می‌گیری:\n"
+        f"👁️ سفارش سین: {get_partner_reward('views')} سکه\n"
+        f"👥 ممبر معمولی: {get_partner_reward('members')} سکه\n"
+        f"🛡️ ممبر تضمینی: {get_partner_reward('guaranteed_members')} سکه"
     )
 
 
