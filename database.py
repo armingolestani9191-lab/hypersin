@@ -163,6 +163,16 @@ def init_db():
                 "ALTER TABLE users ADD COLUMN coin_debt INTEGER NOT NULL DEFAULT 0"
             )
 
+        # Convert any legacy negative wallet balances into hidden debt.
+        conn.execute(
+            """
+            UPDATE users
+            SET coin_debt = COALESCE(coin_debt, 0) + ABS(coins),
+                coins = 0
+            WHERE coins < 0
+            """
+        )
+
 
 def add_earned_coins(conn, user_id, amount):
     """
@@ -181,8 +191,9 @@ def add_earned_coins(conn, user_id, amount):
         (user_id,)
     ).fetchone()
 
-    balance = max(0, int(row["coins"] or 0))
-    debt = max(0, int(row["coin_debt"] or 0))
+    raw_balance = int(row["coins"] or 0)
+    balance = max(0, raw_balance)
+    debt = max(0, int(row["coin_debt"] or 0)) + max(0, -raw_balance)
 
     debt_paid = min(amount, debt)
     credited = amount - debt_paid
