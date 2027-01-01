@@ -41,7 +41,8 @@ def init_db():
                 first_name TEXT,
                 coins INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                bot_started INTEGER NOT NULL DEFAULT 0
+                bot_started INTEGER NOT NULL DEFAULT 0,
+                coin_debt INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS orders (
@@ -155,6 +156,56 @@ def init_db():
             conn.execute(
                 "ALTER TABLE users ADD COLUMN bot_started INTEGER NOT NULL DEFAULT 0"
             )
+            user_columns.add("bot_started")
+
+        if "coin_debt" not in user_columns:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN coin_debt INTEGER NOT NULL DEFAULT 0"
+            )
+
+
+def add_earned_coins(conn, user_id, amount):
+    """
+    Add earned coins while silently paying any outstanding coin debt first.
+    The caller owns the transaction so wallet and feature records stay atomic.
+    """
+    amount = max(0, int(amount or 0))
+
+    conn.execute(
+        "INSERT OR IGNORE INTO users (user_id) VALUES (?)",
+        (user_id,)
+    )
+
+    row = conn.execute(
+        "SELECT coins, coin_debt FROM users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+    balance = max(0, int(row["coins"] or 0))
+    debt = max(0, int(row["coin_debt"] or 0))
+
+    debt_paid = min(amount, debt)
+    credited = amount - debt_paid
+    remaining_debt = debt - debt_paid
+    new_balance = balance + credited
+
+    conn.execute(
+        """
+        UPDATE users
+        SET coins = ?,
+            coin_debt = ?
+        WHERE user_id = ?
+        """,
+        (new_balance, remaining_debt, user_id)
+    )
+
+    return {
+        "earned": amount,
+        "debt_paid": debt_paid,
+        "credited": credited,
+        "coin_debt": remaining_debt,
+        "balance": new_balance,
+    }
 
 
 if __name__ == "__main__":
