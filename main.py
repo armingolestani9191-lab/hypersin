@@ -398,29 +398,6 @@ def handle_message(message):
             return
 
     # ==========================================
-    # کانال‌های همکار
-    # ==========================================
-
-    if partner_channels.handle_message(
-        message,
-        api,
-        send_message
-    ):
-        return
-
-    # ==========================================
-    # هدیه روزانه
-    # ==========================================
-
-    if daily_rewards.handle_message(
-        text,
-        user_id,
-        chat_id,
-        send_message
-    ):
-        return
-
-    # ==========================================
     # ممبر معمولی
     # ==========================================
 
@@ -457,6 +434,30 @@ def handle_message(message):
             chat_id,
             send_message
         )
+        return
+
+    # ==========================================
+    # کانال‌های همکار
+    # ==========================================
+
+    if partner_channels.handle_message(
+        message,
+        api,
+        send_message
+    ):
+        return
+
+    # ==========================================
+    # هدیه روزانه
+    # ==========================================
+
+    if daily_rewards.handle_message(
+        text,
+        user_id,
+        chat_id,
+        send_message
+    ):
+        clear_all_states(user_id)
         return
 
     # ==========================================
