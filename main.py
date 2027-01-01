@@ -314,7 +314,13 @@ def handle_message(message):
         )
         return
 
-    if text in ("/cancel", "لغو", "❌ لغو عملیات"):
+    if text in (
+        "/cancel",
+        "لغو",
+        "لغو سفارش",
+        "کنسل",
+        "❌ لغو عملیات"
+    ):
         clear_all_states(user_id)
         send_message(
             chat_id,
