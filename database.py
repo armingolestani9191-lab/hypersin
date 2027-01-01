@@ -163,59 +163,37 @@ def init_db():
                 "ALTER TABLE users ADD COLUMN coin_debt INTEGER NOT NULL DEFAULT 0"
             )
 
-        # Convert any legacy negative wallet balances into hidden debt.
-        conn.execute(
-            """
-            UPDATE users
-            SET coin_debt = COALESCE(coin_debt, 0) + ABS(coins),
-                coins = 0
-            WHERE coins < 0
-            """
-        )
+        # Disable the previous hidden-debt system. Wallet balances stay non-negative.
+        # Any debt left by the earlier implementation is discarded as requested.
+        conn.execute("UPDATE users SET coin_debt = 0")
+        conn.execute("UPDATE users SET coins = 0 WHERE coins < 0")
 
 
 def add_earned_coins(conn, user_id, amount):
-    """
-    Add earned coins while silently paying any outstanding coin debt first.
-    The caller owns the transaction so wallet and feature records stay atomic.
-    """
+    """Credit the full earned amount directly; no debt or withholding."""
     amount = max(0, int(amount or 0))
-
     conn.execute(
         "INSERT OR IGNORE INTO users (user_id) VALUES (?)",
         (user_id,)
     )
-
-    row = conn.execute(
-        "SELECT coins, coin_debt FROM users WHERE user_id = ?",
-        (user_id,)
-    ).fetchone()
-
-    raw_balance = int(row["coins"] or 0)
-    balance = max(0, raw_balance)
-    debt = max(0, int(row["coin_debt"] or 0)) + max(0, -raw_balance)
-
-    debt_paid = min(amount, debt)
-    credited = amount - debt_paid
-    remaining_debt = debt - debt_paid
-    new_balance = balance + credited
-
     conn.execute(
         """
         UPDATE users
-        SET coins = ?,
-            coin_debt = ?
+        SET coins = MAX(0, COALESCE(coins, 0)) + ?,
+            coin_debt = 0
         WHERE user_id = ?
         """,
-        (new_balance, remaining_debt, user_id)
+        (amount, user_id)
     )
-
+    row = conn.execute(
+        "SELECT coins FROM users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
     return {
         "earned": amount,
-        "debt_paid": debt_paid,
-        "credited": credited,
-        "coin_debt": remaining_debt,
-        "balance": new_balance,
+        "credited": amount,
+        "coin_debt": 0,
+        "balance": int(row["coins"] or 0) if row else 0,
     }
 
 
