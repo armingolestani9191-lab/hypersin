@@ -359,7 +359,7 @@ def handle_message(message):
             "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
             main_menu(user_id)
         )
-        if is_private_chat and (
+        if is_private_chat and not admin_panel.is_banned(user_id) and (
             admin_panel.is_admin(user_id)
             or force_join.check_access(user_id, chat_id, api, send_message)
         ):
@@ -770,6 +770,7 @@ def handle_callback(callback):
             and user_id
             and callback_chat.get("type") == "private"
             and callback_chat.get("id")
+            and not admin_panel.is_banned(user_id)
             and not admin_panel.missing_join_channels(api, user_id)
         ):
             complete_referral_for_user(user_id, callback_chat["id"])
@@ -790,6 +791,7 @@ def handle_callback(callback):
             user_id
             and callback_chat.get("type") == "private"
             and callback_chat.get("id")
+            and not admin_panel.is_banned(user_id)
             and not force_join.missing_channels(api, user_id)
         ):
             complete_referral_for_user(user_id, callback_chat.get("id"))
