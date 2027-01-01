@@ -86,7 +86,7 @@ def handle_message(text, user_id, chat_id, send_message):
 
         amount = random.randint(minimum, maximum)
 
-        # Any outstanding debt is paid silently before wallet credit.
+        # Credit the full reward directly; there is no debt withholding.
         add_earned_coins(conn, user_id, amount)
 
         # Record the claim in the same transaction as the balance update.
