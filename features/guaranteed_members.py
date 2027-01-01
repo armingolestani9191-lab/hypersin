@@ -273,7 +273,7 @@ def start_order(user_id, chat_id, send_message):
         "ادمین کن.\n\n"
         "سپس آیدی کانال را بفرست:\n"
         "@channelusername\n\n"
-        f"💰 قیمت هر ممبر: {PRICE_PER_MEMBER} سکه\n"
+        f"💰 قیمت هر ممبر: {get_reward_setting('price_guaranteed', PRICE_PER_MEMBER)} سکه\n"
         f"🎁 پاداش اولین ممبر تأییدشده: {get_reward_setting('guaranteed_first', FIRST_REWARD)} سکه\n"
         f"🎁 پاداش ممبرهای بعدی: {get_reward_setting('guaranteed_next', REWARD_PER_MEMBER)} سکه\n"
         f"⏱️ مهلت بررسی تضمین: {GUARANTEE_HOURS} ساعت\n\n"
@@ -329,7 +329,7 @@ def handle_message(message, api, send_message):
             chat_id,
             "✅ دسترسی ربات تأیید شد.\n\n"
             f"🔗 کانال: {text}\n"
-            f"💰 قیمت هر ممبر: {PRICE_PER_MEMBER} سکه\n\n"
+            f"💰 قیمت هر ممبر: {get_reward_setting('price_guaranteed', PRICE_PER_MEMBER)} سکه\n\n"
             "چند ممبر می‌خواهی سفارش بدهی؟\n"
             f"حداکثر: {MAX_MEMBERS}"
         )
@@ -349,7 +349,7 @@ def handle_message(message, api, send_message):
             )
             return True
 
-        cost = count * PRICE_PER_MEMBER
+        cost = count * get_reward_setting("price_guaranteed", PRICE_PER_MEMBER)
 
         with get_connection() as conn:
             row = conn.execute(
