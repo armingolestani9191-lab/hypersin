@@ -122,7 +122,8 @@ def main_menu(user_id=None):
         [{"text": "👁️ سفارش سین"}, {"text": "👥 سفارش ممبر معمولی"}],
         [{"text": "🛡️ سفارش ممبر تضمینی"}, {"text": "💰 سکه های من"}],
         [{"text": "🎁 سکه روزانه"}, {"text": "🎰 چرخونه روزانه"}],
-        [{"text": "👫 دعوت دوستان"}]
+        [{"text": "👫 دعوت دوستان"}],
+        [{"text": "📖 راهنما"}]
     ]
 
     # ==========================================
@@ -133,10 +134,6 @@ def main_menu(user_id=None):
         keyboard.append([
             {"text": "📢 افزودن کانال"}
         ])
-
-    keyboard.append([
-        {"text": "راهنما"}
-    ])
 
     if user_id and admin_panel.is_admin(user_id):
         keyboard.append([{"text": admin_panel.BTN_PANEL}])
@@ -591,7 +588,7 @@ def handle_message(message):
     # کیف پول
     # ==========================================
 
-    if text in ("سکه های من", "🪙 سکه های من", "💰 کیف پول"):
+    if text in ("سکه های من", "🪙 سکه های من", "💰 سکه های من", "💰 کیف پول"):
         with get_connection() as conn:
             row = conn.execute(
                 "SELECT coins FROM users WHERE user_id = ?",
@@ -778,6 +775,13 @@ def handle_callback(callback):
         send_message,
         answer_callback
     ):
+        callback_chat = callback.get("message", {}).get("chat", {})
+        if (
+            user_id
+            and callback_chat.get("type") == "private"
+            and not force_join.missing_channels(api, user_id)
+        ):
+            complete_referral_for_user(user_id, callback_chat.get("id"))
         return
 
     # پاداش فقط به کاربری داده می‌شود که گفت‌وگوی خصوصی ربات را شروع کرده باشد.
