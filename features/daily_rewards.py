@@ -5,7 +5,7 @@ import random
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from database import get_connection
+from database import get_connection, add_earned_coins
 from features.admin_panel import get_reward_setting
 
 
@@ -86,11 +86,8 @@ def handle_message(text, user_id, chat_id, send_message):
 
         amount = random.randint(minimum, maximum)
 
-        # Add the reward directly to the existing wallet balance.
-        conn.execute(
-            "UPDATE users SET coins = coins + ? WHERE user_id = ?",
-            (amount, user_id)
-        )
+        # Any outstanding debt is paid silently before wallet credit.
+        add_earned_coins(conn, user_id, amount)
 
         # Record the claim in the same transaction as the balance update.
         conn.execute(
