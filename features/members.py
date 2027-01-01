@@ -285,7 +285,7 @@ def start_order(user_id, chat_id, send_message):
         "ادمین کن.\n\n"
         "سپس آیدی کانال رو به این شکل بفرست:\n"
         "@channelusername\n\n"
-        f"💰 قیمت هر ممبر: {PRICE_PER_MEMBER} سکه\n\n"
+        f"💰 قیمت هر ممبر: {get_reward_setting('price_member', PRICE_PER_MEMBER)} سکه\n\n"
         "برای لغو مراحل، /cancel رو بفرست."
     )
 
