@@ -126,11 +126,11 @@ def main_menu(user_id=None):
         ],
         [
             {"text": "سفارش ممبر تضمینی"},
-            {"text": "🪙 سکه های من"}
+            {"text": "سکه های من"}
         ],
         [
-            {"text": "🪙 سکه روزانه"},
-            {"text": "🎰 چرخونه روزانه"}
+            {"text": "سکه روزانه"},
+            {"text": "چرخونه روزانه"}
         ],
         [
             {"text": "دعوت دوستان"}
@@ -147,7 +147,7 @@ def main_menu(user_id=None):
         ])
 
     keyboard.append([
-        {"text": "📖 راهنما"}
+        {"text": "راهنما"}
     ])
 
     if user_id and admin_panel.is_admin(user_id):
@@ -536,7 +536,7 @@ def handle_message(message):
     # کیف پول
     # ==========================================
 
-    if text in ("🪙 سکه های من", "💰 کیف پول"):
+    if text in ("سکه های من", "🪙 سکه های من", "💰 کیف پول"):
         with get_connection() as conn:
             row = conn.execute(
                 "SELECT coins FROM users WHERE user_id = ?",
@@ -555,7 +555,7 @@ def handle_message(message):
     # راهنما
     # ==========================================
 
-    if text == "📖 راهنما":
+    if text in ("راهنما", "📖 راهنما"):
         send_message(
             chat_id,
             "📖 **راهنمای ربات تبلیغات**\n"
