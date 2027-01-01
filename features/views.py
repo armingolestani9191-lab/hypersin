@@ -134,7 +134,6 @@ def order_keyboard(order_id):
             {
                 "text": "👁️ دیدم",
                 "callback_data": f"seen:{order_id}",
-                "style": "success"
             },
             {
                 "text": "🎁 پاداش: ۱ سکه",
@@ -145,7 +144,6 @@ def order_keyboard(order_id):
             {
                 "text": "🚩 گزارش",
                 "callback_data": f"report:{order_id}",
-                "style": "danger"
             }
         ]
     ]
