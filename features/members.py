@@ -3,7 +3,7 @@ import re
 import sqlite3
 
 from config import ORDER_CHANNEL
-from database import get_connection
+from database import get_connection, add_earned_coins
 from features import partner_publisher
 from features.admin_panel import get_reward_setting
 
@@ -683,10 +683,7 @@ def _claim_member(user_id, callback, api, send_message):
 
         if not duplicate:
             reward_amount = get_reward_setting("member", REWARD_PER_MEMBER)
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE user_id = ?",
-                (reward_amount, user_id)
-            )
+            add_earned_coins(conn, user_id, reward_amount)
 
             conn.execute(
                 """
