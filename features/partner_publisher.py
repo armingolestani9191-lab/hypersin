@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import traceback
 
-from database import get_connection
+from database import get_connection, add_earned_coins
 from features.admin_panel import get_reward_setting
 
 
@@ -294,23 +294,17 @@ def reward_partner_channel(
 
             old_balance = int(user_before["coins"] or 0)
 
-            # افزایش موجودی کیف پول.
-            update_result = conn.execute("""
-                UPDATE users
-                SET coins = COALESCE(coins, 0) + ?
-                WHERE user_id = ?
-            """, (
-                reward_amount,
+            # بدهی احتمالی کاربر ابتدا و بدون نمایش به او تسویه می‌شود.
+            credit_result = add_earned_coins(
+                conn,
                 owner_id,
-            ))
+                reward_amount,
+            )
 
-            # اگر دقیقاً یک حساب به‌روزرسانی نشده باشد، کل پرداخت
-            # لغو می‌شود و هیچ رکورد پاداشی ثبت نخواهد شد.
-            if update_result.rowcount != 1:
+            if not credit_result:
                 raise RuntimeError(
-                    "Wallet UPDATE did not modify exactly one row; "
-                    f"owner_id={owner_id}, "
-                    f"rowcount={update_result.rowcount}"
+                    "Wallet credit failed; "
+                    f"owner_id={owner_id}"
                 )
 
             # موجودی را در همان تراکنش دوباره می‌خوانیم.
