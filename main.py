@@ -3,7 +3,7 @@ import time
 import threading
 import requests
 
-from config import BOT_TOKEN, ADMIN_ID
+from config import BOT_TOKEN, ADMIN_ID, ORDER_CHANNEL
 from database import init_db, get_connection
 from features import (
     views,
@@ -75,7 +75,7 @@ def api(method, data=None):
         return {"ok": False, "description": str(error)}
 
 
-def send_message(chat_id, text, keyboard=None):
+def send_message(chat_id, text, keyboard=None, parse_mode=None):
     data = {
         "chat_id": chat_id,
         "text": text
@@ -83,6 +83,9 @@ def send_message(chat_id, text, keyboard=None):
 
     if keyboard:
         data["reply_markup"] = keyboard
+
+    if parse_mode:
+        data["parse_mode"] = parse_mode
 
     return api("sendMessage", data)
 
@@ -115,16 +118,25 @@ def answer_callback(callback_id, text=None, show_alert=False):
 def main_menu(user_id=None):
     keyboard = [
         [
-            {"text": "🛒 سفارش سین"},
-            {"text": "💰 کیف پول"}
+            {"text": "کسب سکه"}
         ],
         [
-            {"text": "🎰 چرخونه روزانه"},
-            {"text": "🎁 هدیه روزانه"}
+            {"text": "سفارش سین"},
+            {"text": "سفارش ممبر معمولی"}
         ],
         [
-            {"text": "👥 ممبر معمولی"},
-            {"text": "🛡️ ممبر تضمینی"}
+            {"text": "سفارش ممبر تضمینی"},
+            {"text": "🪙 سکه های من"}
+        ],
+        [
+            {"text": "🪙 سکه روزانه"},
+            {"text": "🎰 چرخونه روزانه"}
+        ],
+        [
+            {"text": "دعوت دوستان"}
+        ],
+        [
+            {"text": "📖 راهنما"}
         ]
     ]
 
@@ -426,10 +438,23 @@ def handle_message(message):
             return
 
     # ==========================================
+    # کسب سکه
+    # ==========================================
+
+    if text == "کسب سکه":
+        send_message(
+            chat_id,
+            "🔗 **برو توی کانال و روی دکمه های 《دیدم،عضو شدم》 بزن!** 💰\\n\\n"
+            f"{ORDER_CHANNEL}",
+            parse_mode="Markdown"
+        )
+        return
+
+    # ==========================================
     # ممبر معمولی
     # ==========================================
 
-    if text == "👥 ممبر معمولی":
+    if text in ("سفارش ممبر معمولی", "👥 ممبر معمولی"):
         clear_all_states(user_id)
         members.start_order(
             user_id,
@@ -442,7 +467,7 @@ def handle_message(message):
     # ممبر تضمینی
     # ==========================================
 
-    if text == "🛡️ ممبر تضمینی":
+    if text in ("سفارش ممبر تضمینی", "🛡️ ممبر تضمینی"):
         clear_all_states(user_id)
         guaranteed_members.start_order(
             user_id,
@@ -455,7 +480,7 @@ def handle_message(message):
     # سفارش سین
     # ==========================================
 
-    if text == "🛒 سفارش سین":
+    if text in ("سفارش سین", "🛒 سفارش سین"):
         clear_all_states(user_id)
         views.start_order(
             user_id,
@@ -514,7 +539,7 @@ def handle_message(message):
     # کیف پول
     # ==========================================
 
-    if text == "💰 کیف پول":
+    if text in ("🪙 سکه های من", "💰 کیف پول"):
         with get_connection() as conn:
             row = conn.execute(
                 "SELECT coins FROM users WHERE user_id = ?",
@@ -525,7 +550,7 @@ def handle_message(message):
 
         send_message(
             chat_id,
-            f"💰 موجودی کیف پولت: {coins} سکه"
+            f"🪙 سکه‌های تو: {coins} سکه"
         )
         return
 
