@@ -40,7 +40,8 @@ def init_db():
                 username TEXT,
                 first_name TEXT,
                 coins INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                bot_started INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS orders (
@@ -144,6 +145,16 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_partner_earnings_channel
                 ON partner_earnings(channel_id);
         """)
+
+        # سازگاری با دیتابیس‌های قدیمی
+        user_columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        }
+        if "bot_started" not in user_columns:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN bot_started INTEGER NOT NULL DEFAULT 0"
+            )
 
 
 if __name__ == "__main__":
