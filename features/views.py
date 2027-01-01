@@ -276,7 +276,7 @@ def start_order(user_id, chat_id, send_message):
         "🛒 سفارش جدید سین\n\n"
         "پست موردنظرت رو از کانالت فوروارد کن.\n\n"
         "بعد از دریافت پست، تعداد سین موردنظرت رو وارد کن.\n\n"
-        "💰 هزینه: هر کلیک یکتا = ۱ سکه\n\n"
+        "💰 هزینه هر بازدید: ۱ سکه\n\n"
         "برای لغو بنویس /cancel"
     )
 
@@ -330,7 +330,7 @@ def handle_message(message, api, send_message):
             chat_id,
             "🔢 حالا تعداد سین موردنظرت رو وارد کن.\n\n"
             f"حداکثر تعداد: {MAX_ORDER_COUNT:,}\n"
-            "💰 هزینهٔ هر کلیک یکتا: ۱ سکه"
+            "💰 هزینه هر بازدید: ۱ سکه"
         )
 
         return True
@@ -627,7 +627,7 @@ def handle_callback_query(callback, api, send_message):
                 answer_callback(
                     api,
                     callback_id,
-                    "⚠️ قبلاً پاداش این سفارش رو گرفتی!"
+                    "⚠️ قبلاً این سفارش رو انجام دادی و پاداشش رو گرفتی!"
                 )
                 return True
 
