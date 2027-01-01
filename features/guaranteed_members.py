@@ -239,12 +239,14 @@ def _order_keyboard(order):
 
     claim_button = {
         "text": "✅ عضو شدم",
-        "callback_data": f"guaranteed_member_claim:{order['id']}"
+        "callback_data": f"guaranteed_member_claim:{order['id']}",
+        "style": "primary"
     }
 
     channel_button = {
         "text": "📢 عضویت در کانال",
-        "url": f"https://ble.ir/{channel_name}"
+        "url": f"https://ble.ir/{channel_name}",
+        "style": "primary"
     }
 
     keyboard = [[claim_button]]
