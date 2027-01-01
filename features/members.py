@@ -5,6 +5,7 @@ import sqlite3
 from config import ORDER_CHANNEL
 from database import get_connection
 from features import partner_publisher
+from features.admin_panel import get_reward_setting
 
 
 PRICE_PER_MEMBER = 5
@@ -681,9 +682,10 @@ def _claim_member(user_id, callback, api, send_message):
             duplicate = True
 
         if not duplicate:
+            reward_amount = get_reward_setting("member", REWARD_PER_MEMBER)
             conn.execute(
                 "UPDATE users SET coins = coins + ? WHERE user_id = ?",
-                (REWARD_PER_MEMBER, user_id)
+                (reward_amount, user_id)
             )
 
             conn.execute(
@@ -736,7 +738,7 @@ def _claim_member(user_id, callback, api, send_message):
     _answer_callback(
         api,
         callback_id,
-        f"{REWARD_PER_MEMBER}+ سکه اضافه شد؛ موجودی: {new_balance}"
+        f"{reward_amount} سکه اضافه شد؛ موجودی: {new_balance}"
     )
 
     if completed:
