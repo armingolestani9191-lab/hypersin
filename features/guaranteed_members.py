@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from config import ORDER_CHANNEL
 from database import get_connection
+from features.admin_panel import get_reward_setting
 from features.partner_publisher import (
     publish_text_order,
     edit_text_order_messages,
@@ -274,8 +275,8 @@ def start_order(user_id, chat_id, send_message):
         "سپس آیدی کانال را بفرست:\n"
         "@channelusername\n\n"
         f"💰 قیمت هر ممبر: {PRICE_PER_MEMBER} سکه\n"
-        f"🎁 پاداش اولین ممبر تأییدشده: {FIRST_REWARD} سکه\n"
-        f"🎁 پاداش ممبرهای بعدی: {REWARD_PER_MEMBER} سکه\n"
+        f"🎁 پاداش اولین ممبر تأییدشده: {get_reward_setting('guaranteed_first', FIRST_REWARD)} سکه\n"
+        f"🎁 پاداش ممبرهای بعدی: {get_reward_setting('guaranteed_next', REWARD_PER_MEMBER)} سکه\n"
         f"⏱️ مهلت بررسی تضمین: {GUARANTEE_HOURS} ساعت\n\n"
         "برای لغو مراحل بنویس /cancel"
     )
@@ -630,7 +631,9 @@ def _claim_member(user_id, callback, api, send_message):
     completed = False
     new_count = 0
     new_balance = 0
-    reward = REWARD_PER_MEMBER
+    first_reward = get_reward_setting("guaranteed_first", FIRST_REWARD)
+    next_reward = get_reward_setting("guaranteed_next", REWARD_PER_MEMBER)
+    reward = next_reward
 
     user_info = callback.get("from", {})
 
@@ -678,7 +681,7 @@ def _claim_member(user_id, callback, api, send_message):
             (order_id,)
         ).fetchone()["total"]
 
-        reward = FIRST_REWARD if previous_claims == 0 else REWARD_PER_MEMBER
+        reward = first_reward if previous_claims == 0 else next_reward
 
         try:
             conn.execute(
