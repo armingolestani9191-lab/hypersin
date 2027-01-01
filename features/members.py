@@ -342,7 +342,7 @@ def handle_message(message, api, send_message):
             chat_id,
             "✅ ادمین بودن ربات تأیید شد.\n\n"
             f"🔗 کانال: {text}\n"
-            f"💰 قیمت هر ممبر: {PRICE_PER_MEMBER} سکه\n\n"
+            f"💰 قیمت هر ممبر: {get_reward_setting('price_member', PRICE_PER_MEMBER)} سکه\n\n"
             "چند ممبر می‌خوای؟\n"
             f"حداکثر تعداد: {MAX_MEMBERS}"
         )
@@ -362,7 +362,7 @@ def handle_message(message, api, send_message):
             )
             return True
 
-        cost = count * PRICE_PER_MEMBER
+        cost = count * get_reward_setting("price_member", PRICE_PER_MEMBER)
 
         with get_connection() as conn:
             row = conn.execute(
