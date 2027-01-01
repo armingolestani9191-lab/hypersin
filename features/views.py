@@ -133,29 +133,28 @@ def order_keyboard(order_id):
         [
             {
                 "text": "👁️ دیدم",
-                "callback_data": f"seen:{order_id}"
+                "callback_data": f"seen:{order_id}",
+                "style": "success"
             },
             {
+                "text": "🎁 پاداش: ۱ سکه",
+                "disabled": {}
+            }
+        ],
+        [
+            {
                 "text": "🚩 گزارش",
-                "callback_data": f"report:{order_id}"
+                "callback_data": f"report:{order_id}",
+                "style": "danger"
             }
         ]
     ]
 
     if BOT_USERNAME:
-        keyboard.append([
-            {
-                "text": "🤖 رفتن به ربات",
-                "url": f"https://ble.ir/{BOT_USERNAME}"
-            }
-        ])
-
-    keyboard.append([
-        {
-            "text": "🎁 پاداش: ۱ سکه",
-            "disable": True
-        }
-    ])
+        keyboard[1].append({
+            "text": "🤖 رفتن به ربات",
+            "url": f"https://ble.ir/{BOT_USERNAME}"
+        })
 
     return {"inline_keyboard": keyboard}
 
