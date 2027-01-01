@@ -269,9 +269,11 @@ def admin_give_coins(text, admin_id, chat_id, send_message_func):
 # ==========================================
 
 def clear_all_states(user_id):
+    """پاک‌سازی یکپارچه مراحل نیمه‌تمام کاربر."""
     views.clear_state(user_id)
     members.clear_state(user_id)
     guaranteed_members.clear_state(user_id)
+    partner_channels.clear_state(user_id)
 
 
 # ==========================================
@@ -330,6 +332,29 @@ def handle_message(message):
             chat_id,
             "🚫 شما از استفاده از ربات بن شده‌اید.\n"
             "در صورت اشتباه بودن این تصمیم، با پشتیبانی تماس بگیرید."
+        )
+        return
+
+    # دستورات سراسری باید قبل از پردازش stateها بررسی شوند؛
+    # در غیر این صورت /start یا لغو ممکن است به‌عنوان ورودی مرحله تفسیر شود.
+    if text in ("/start", "شروع"):
+        clear_all_states(user_id)
+        send_message(
+            chat_id,
+            "سلام، خوش اومدی! 👋\n\n"
+            "از منوی اصلی می‌تونی خدمات ربات، کیف پول و پاداش‌های روزانه رو ببینی.\n"
+            "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
+            main_menu(user_id)
+        )
+        return
+
+    if text in ("/cancel", "لغو", "❌ لغو عملیات"):
+        clear_all_states(user_id)
+        send_message(
+            chat_id,
+            "✅ مرحله فعلی لغو شد.\n\n"
+            "هر زمان خواستی می‌تونی از منوی اصلی دوباره شروع کنی.",
+            main_menu(user_id)
         )
         return
 
@@ -393,38 +418,6 @@ def handle_message(message):
         chat_id,
         send_message
     ):
-        return
-
-    # ==========================================
-    # /start
-    # ==========================================
-
-    if text in ("/start", "شروع"):
-        clear_all_states(user_id)
-
-        send_message(
-            chat_id,
-            "به دنیای تبلیغات خوش اومدی! 👋\n"
-            "اینجا می‌تونی رایگان شروع کنی، خدمات رو ببینی و سفارشت رو ثبت کنی.\n"
-            "📖 برای آشنایی با امکانات ربات، راهنما رو بخون.\n"
-            "برای شروع، یکی از گزینه‌های منوی پایین رو انتخاب کن.",
-            main_menu(user_id)
-        )
-        return
-
-    # ==========================================
-    # لغو
-    # ==========================================
-
-    if text == "/cancel":
-        clear_all_states(user_id)
-
-        send_message(
-            chat_id,
-            "❌ مراحل فعلی لغو شد.\n\n"
-            "از منوی زیر می‌تونی دوباره شروع کنی.",
-            main_menu(user_id)
-        )
         return
 
     # ==========================================
