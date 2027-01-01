@@ -150,6 +150,13 @@ def order_keyboard(order_id):
             }
         ])
 
+    keyboard.append([
+        {
+            "text": "🎁 پاداش: ۱ سکه",
+            "disable": True
+        }
+    ])
+
     return {"inline_keyboard": keyboard}
 
 
