@@ -29,6 +29,25 @@ COMPLETED_ORDER_MESSAGE = """🎉 تبریک!
 ❤️ ممنون که از ربات ما استفاده می‌کنی."""
 
 
+def mark_reports_reviewed(order_id):
+    """ثبت وضعیت بررسی گزارش‌های یک سفارش توسط ادمین."""
+    try:
+        order_id = int(order_id)
+    except (TypeError, ValueError):
+        return 0
+
+    with get_connection() as conn:
+        result = conn.execute(
+            """
+            UPDATE reports
+            SET status = 'reviewed'
+            WHERE order_id = ? AND status = 'pending'
+            """,
+            (order_id,)
+        )
+        return result.rowcount
+
+
 def set_bot_info(bot_id, username):
     global BOT_ID, BOT_USERNAME
     BOT_ID = bot_id
