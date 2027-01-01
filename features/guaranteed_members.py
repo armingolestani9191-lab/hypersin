@@ -234,25 +234,32 @@ def _order_keyboard(order):
 
     keyboard = [[
         {
-            "text": "📢 عضویت در کانال",
-            "url": f"https://ble.ir/{channel_name}"
+            "text": "✅ عضو شدم",
+            "callback_data": f"guaranteed_member_claim:{order['id']}",
+            "style": "success"
         },
         {
-            "text": "✅ عضو شدم",
-            "callback_data": f"guaranteed_member_claim:{order['id']}"
+            "text": "🎁 پاداش عضویت: ۱۰ سکه",
+            "disabled": {}
         }
     ]]
 
-    if BOT_USERNAME:
-        keyboard.append([{
-            "text": "🤖 رفتن به ربات",
-            "url": f"https://ble.ir/{BOT_USERNAME}"
-        }])
+    channel_button = {
+        "text": "📢 عضویت در کانال",
+        "url": f"https://ble.ir/{channel_name}",
+        "style": "primary"
+    }
 
-    keyboard.append([{
-        "text": "🎁 پاداش عضویت: ۱۰ سکه",
-        "disable": True
-    }])
+    if BOT_USERNAME:
+        keyboard.append([
+            channel_button,
+            {
+                "text": "🤖 رفتن به ربات",
+                "url": f"https://ble.ir/{BOT_USERNAME}"
+            }
+        ])
+    else:
+        keyboard.append([channel_button])
 
     return {"inline_keyboard": keyboard}
 
