@@ -134,9 +134,6 @@ def main_menu(user_id=None):
         ],
         [
             {"text": "دعوت دوستان"}
-        ],
-        [
-            {"text": "📖 راهنما"}
         ]
     ]
 
