@@ -444,7 +444,7 @@ def handle_message(message):
     if text == "کسب سکه":
         send_message(
             chat_id,
-            "🔗 **برو توی کانال و روی دکمه های 《دیدم،عضو شدم》 بزن!** 💰\\n\\n"
+            "🔗 **برو توی کانال و روی دکمه های 《دیدم،عضو شدم》 بزن!** 💰\n\n"
             f"{ORDER_CHANNEL}",
             parse_mode="Markdown"
         )
