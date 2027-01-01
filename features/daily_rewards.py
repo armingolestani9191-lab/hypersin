@@ -12,7 +12,9 @@ from features.admin_panel import get_reward_setting
 IRAN_TZ = ZoneInfo("Asia/Tehran")
 
 REWARDS = {
+    "چرخونه روزانه": ("wheel", "چرخونه روزانه"),
     "🎰 چرخونه روزانه": ("wheel", "چرخونه روزانه"),
+    "سکه روزانه": ("gift", "سکه روزانه"),
     "🪙 سکه روزانه": ("gift", "سکه روزانه"),
     "🎁 هدیه روزانه": ("gift", "سکه روزانه"),
 }
