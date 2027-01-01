@@ -323,7 +323,7 @@ def reward_partner_channel(
 
             new_balance = int(user_after["coins"] or 0)
 
-            expected_balance = old_balance + reward_amount
+            expected_balance = old_balance + credit_result["credited"]
 
             if new_balance != expected_balance:
                 raise RuntimeError(
