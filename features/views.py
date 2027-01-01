@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from database import get_connection
 from config import ORDER_CHANNEL, ADMIN_ID
 from features import partner_publisher
+from features.admin_panel import get_reward_setting
 
 
 MAX_ORDER_COUNT = 10000
@@ -630,13 +631,14 @@ def handle_callback_query(callback, api, send_message):
                 )
                 return True
 
+            view_reward = get_reward_setting("view", 1)
             conn.execute(
                 """
                 UPDATE users
-                SET coins = coins + 1
+                SET coins = coins + ?
                 WHERE user_id = ?
                 """,
-                (user_id,)
+                (view_reward, user_id)
             )
 
             new_count = order["counted_count"] + 1
@@ -664,7 +666,7 @@ def handle_callback_query(callback, api, send_message):
         answer_callback(
             api,
             callback_id,
-            "🎉 یک سکه به حسابت اضافه شد!"
+            f"🎉 {view_reward} سکه به حسابت اضافه شد!"
         )
 
         saved_messages = partner_publisher.get_order_messages(order_id)
