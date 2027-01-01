@@ -352,7 +352,7 @@ def handle_message(message, api, send_message):
             )
             return True
 
-        total_cost = target_count
+        total_cost = target_count * get_reward_setting("price_views", 1)
 
         with get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
