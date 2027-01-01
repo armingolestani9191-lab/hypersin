@@ -34,6 +34,19 @@ BTN_UNBAN_USER = "✅ آنبن کردن کاربر"
 
 # تنظیم نمایش دکمه افزودن کانال در منوی کاربران
 BTN_ADD_CHANNEL_VISIBILITY = "📢 نمایش افزودن کانال"
+BTN_REWARDS = "🎁 تعیین قیمت‌ها"
+
+REWARD_SETTINGS = {
+    "view": ("👁️ پاداش هر سین", "single", 1),
+    "member": ("👥 پاداش هر ممبر معمولی", "single", 3),
+    "guaranteed_first": ("🛡️ پاداش اولین ممبر تضمینی", "single", 25),
+    "guaranteed_next": ("🛡️ پاداش ممبرهای بعدی تضمینی", "single", 3),
+    "wheel": ("🎰 بازه چرخونه روزانه", "range", 1, 50),
+    "gift": ("🎁 بازه هدیه روزانه", "range", 10, 25),
+    "partner_views": ("📢 پاداش کانال همکار برای سفارش سین", "single", 5),
+    "partner_members": ("📢 پاداش کانال همکار برای ممبر معمولی", "single", 7),
+    "partner_guaranteed": ("📢 پاداش کانال همکار برای ممبر تضمینی", "single", 10),
+}
 
 BTN_BACK = "🔙 بازگشت"
 BTN_CANCEL = "❌ لغو عملیات"
@@ -90,6 +103,21 @@ def init_admin_panel_db():
             """,
             ("add_channel_visible", "1")
         )
+
+        defaults = {
+            "view": 1, "member": 3, "guaranteed_first": 25,
+            "guaranteed_next": 3, "wheel_min": 1, "wheel_max": 50,
+            "gift_min": 10, "gift_max": 25, "partner_views": 5,
+            "partner_members": 7, "partner_guaranteed": 10,
+        }
+        for key, value in defaults.items():
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO admin_panel_settings
+                    (setting_key, setting_value) VALUES (?, ?)
+                """,
+                (f"reward_{key}", str(value))
+            )
 
         conn.execute(
             "INSERT OR IGNORE INTO panel_admins (user_id) VALUES (?)",
@@ -150,6 +178,59 @@ def is_add_channel_visible():
         return True
 
     return str(row["setting_value"]) == "1"
+
+
+def get_reward_setting(key, default=0):
+    """Read a persisted reward amount; invalid stored values use the fallback."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT setting_value FROM admin_panel_settings WHERE setting_key = ?",
+            (f"reward_{key}",)
+        ).fetchone()
+    try:
+        value = int(row["setting_value"]) if row else int(default)
+    except (TypeError, ValueError):
+        value = int(default)
+    return max(0, min(value, 1_000_000_000))
+
+
+def set_reward_setting(key, value):
+    value = int(value)
+    allowed = {
+        "view", "member", "guaranteed_first", "guaranteed_next",
+        "wheel_min", "wheel_max", "gift_min", "gift_max",
+        "partner_views", "partner_members", "partner_guaranteed",
+    }
+    if key not in allowed or not 0 <= value <= 1_000_000_000:
+        raise ValueError("Invalid reward setting")
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO admin_panel_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value
+            """,
+            (f"reward_{key}", str(value))
+        )
+
+
+def reward_button_text(key):
+    config = REWARD_SETTINGS[key]
+    label, kind = config[0], config[1]
+    if kind == "range":
+        low = get_reward_setting(f"{key}_min", config[2])
+        high = get_reward_setting(f"{key}_max", config[3])
+        return f"{label}: {low} تا {high} سکه"
+    return f"{label}: {get_reward_setting(key, config[2])} سکه"
+
+
+def reward_settings_keyboard():
+    rows = []
+    keys = list(REWARD_SETTINGS)
+    for index in range(0, len(keys), 2):
+        rows.append([{"text": reward_button_text(key)} for key in keys[index:index + 2]])
+    rows.append([{"text": BTN_BACK}, {"text": BTN_CANCEL}])
+    return {"keyboard": rows, "resize_keyboard": True}
 
 
 def set_add_channel_visible(visible):
@@ -228,6 +309,7 @@ def panel_keyboard():
                 "text": f"{BTN_ADD_CHANNEL_VISIBILITY}: "
                         f"{add_channel_status}"
             }],
+            [{"text": BTN_REWARDS}],
             [{"text": BTN_CHANNEL_STATS}],
             [{"text": BTN_BROADCAST_USERS}],
             [{"text": BTN_BROADCAST_CHANNEL}],
@@ -795,6 +877,36 @@ def handle_message(message, api, send_message, copy_message):
         )
         return True
 
+    if text == BTN_REWARDS:
+        clear_state(user_id)
+        send_message(
+            chat_id,
+            "🎁 تنظیم پاداش فعالیت‌ها\n\n"
+            "روی هر مورد بزن تا مبلغ فعلی نمایش داده بشه و بتونی تغییرش بدی.\n"
+            "تغییرات فقط روی پاداش‌های بعدی اعمال می‌شن؛ پاداش‌های قبلی عوض نمی‌شن.",
+            reward_settings_keyboard()
+        )
+        return True
+
+    selected_reward = next(
+        (key for key in REWARD_SETTINGS if text == reward_button_text(key)),
+        None
+    )
+    if selected_reward:
+        config = REWARD_SETTINGS[selected_reward]
+        set_state(user_id, "reward_setting", selected_reward)
+        if config[1] == "range":
+            current = (
+                f"{get_reward_setting(selected_reward + '_min', config[2])} تا "
+                f"{get_reward_setting(selected_reward + '_max', config[3])}"
+            )
+            prompt = f"مقدار فعلی {config[0]}: {current} سکه.\n\nحداقل و حداکثر جدید رو با فاصله وارد کن؛ مثال: ۱ ۵۰"
+        else:
+            current = get_reward_setting(selected_reward, config[2])
+            prompt = f"مقدار فعلی {config[0]}: {current} سکه.\n\nعدد جدید رو وارد کن؛ مثال: ۵"
+        send_message(chat_id, prompt, reward_settings_keyboard())
+        return True
+
     if text == BTN_ADMINS:
         clear_state(user_id)
         send_message(chat_id, "👮 مدیریت ادمین‌ها", admins_keyboard())
@@ -896,6 +1008,36 @@ def handle_message(message, api, send_message, copy_message):
             "یوزرنیم یا آیدی عددی کاربر رو برای آنبن بفرست.",
             bans_keyboard()
         )
+        return True
+
+    if state == "reward_setting":
+        key = payload
+        config = REWARD_SETTINGS.get(key)
+        if not config:
+            clear_state(user_id)
+            send_message(chat_id, "❌ تنظیم پاداش نامعتبر بود.", reward_settings_keyboard())
+            return True
+        try:
+            values = [int(part.replace(",", "")) for part in text.replace("،", " ").split()]
+        except (TypeError, ValueError):
+            values = []
+        expected = 2 if config[1] == "range" else 1
+        if len(values) != expected or any(value < 0 or value > 1_000_000_000 for value in values):
+            instruction = "دو عدد برای حداقل و حداکثر وارد کن؛ مثال: ۱ ۵۰" if expected == 2 else "فقط یک عدد بین ۰ تا یک میلیارد وارد کن."
+            send_message(chat_id, "❌ عدد واردشده معتبر نیست.\n" + instruction, reward_settings_keyboard())
+            return True
+        if expected == 2 and values[0] > values[1]:
+            send_message(chat_id, "❌ حداقل نمی‌تونه از حداکثر بیشتر باشه. دوباره وارد کن.", reward_settings_keyboard())
+            return True
+        if expected == 2:
+            set_reward_setting(key + "_min", values[0])
+            set_reward_setting(key + "_max", values[1])
+            result_text = f"✅ {config[0]} به {values[0]} تا {values[1]} سکه تغییر کرد."
+        else:
+            set_reward_setting(key, values[0])
+            result_text = f"✅ {config[0]} به {values[0]} سکه تغییر کرد."
+        clear_state(user_id)
+        send_message(chat_id, result_text + "\n\n🎁 تنظیمات پاداش:", reward_settings_keyboard())
         return True
 
     if not state:
