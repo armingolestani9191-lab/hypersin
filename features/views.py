@@ -1,7 +1,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from database import get_connection
+from database import get_connection, add_earned_coins
 from config import ORDER_CHANNEL, ADMIN_ID
 from features import partner_publisher
 from features.admin_panel import get_reward_setting
@@ -632,14 +632,7 @@ def handle_callback_query(callback, api, send_message):
                 return True
 
             view_reward = get_reward_setting("view", 1)
-            conn.execute(
-                """
-                UPDATE users
-                SET coins = coins + ?
-                WHERE user_id = ?
-                """,
-                (view_reward, user_id)
-            )
+            add_earned_coins(conn, user_id, view_reward)
 
             new_count = order["counted_count"] + 1
             target_count = order["target_count"]
