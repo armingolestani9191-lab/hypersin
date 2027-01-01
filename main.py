@@ -764,6 +764,15 @@ def handle_callback(callback):
         send_message,
         answer_callback
     ):
+        callback_chat = callback.get("message", {}).get("chat", {})
+        if (
+            data == admin_panel.JOIN_CHECK
+            and user_id
+            and callback_chat.get("type") == "private"
+            and callback_chat.get("id")
+            and not admin_panel.missing_join_channels(api, user_id)
+        ):
+            complete_referral_for_user(user_id, callback_chat["id"])
         return
 
     # ==========================================
@@ -780,6 +789,7 @@ def handle_callback(callback):
         if (
             user_id
             and callback_chat.get("type") == "private"
+            and callback_chat.get("id")
             and not force_join.missing_channels(api, user_id)
         ):
             complete_referral_for_user(user_id, callback_chat.get("id"))
